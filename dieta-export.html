@@ -1,0 +1,1928 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MenuMarket - Planejamento de Refeições e Compras</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            200: '#a7f3d0',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area { position: absolute; left: 0; top: 0; width: 100%; padding: 20px; background: white; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col md:flex-row">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 md:px-0"></div>
+
+    <!-- Custom Confirm Modal -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirmar ação</h3>
+            </div>
+            <p id="confirm-message" class="text-slate-600 text-sm mb-6">Tem certeza que deseja realizar esta ação?</p>
+            <div class="flex justify-end gap-3">
+                <button id="confirm-cancel-btn" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">Cancelar</button>
+                <button id="confirm-ok-btn" class="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 rounded-xl transition-colors">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Header -->
+    <header class="md:hidden bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between sticky top-0 z-30 no-print">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm">
+                <i class="fa-solid fa-basket-shopping"></i>
+            </div>
+            <span class="font-bold text-lg text-slate-900 tracking-tight">MenuMarket</span>
+        </div>
+        <button id="mobile-menu-btn" class="p-2 text-slate-600 hover:bg-slate-100 rounded-lg">
+            <i class="fa-solid fa-bars text-xl"></i>
+        </button>
+    </header>
+
+    <!-- Sidebar Navigation (Ordem Invertida) -->
+    <aside id="sidebar" class="hidden md:flex flex-col w-full md:w-64 bg-white border-r border-slate-200 shrink-0 z-20 no-print md:sticky md:top-0 md:h-screen">
+        <div class="p-5 hidden md:flex items-center gap-3 border-b border-slate-100">
+            <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-md shadow-brand-500/20">
+                <i class="fa-solid fa-basket-shopping text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-lg text-slate-900 leading-tight">MenuMarket</h1>
+                <p class="text-xs text-slate-500">Dieta & Compras</p>
+            </div>
+        </div>
+
+        <nav class="p-3 space-y-1 flex-1 overflow-y-auto">
+            <button data-tab="shopping" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all bg-brand-50 text-brand-700">
+                <i class="fa-solid fa-cart-shopping w-5 text-center"></i>
+                <span>Lista de Compras</span>
+                <span id="badge-shopping" class="ml-auto bg-brand-600 text-white text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+            </button>
+            <button data-tab="planner" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                <i class="fa-solid fa-calendar-week w-5 text-center"></i>
+                <span>Planejamento Semanal</span>
+            </button>
+            <button data-tab="mealtypes" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                <i class="fa-solid fa-clock w-5 text-center"></i>
+                <span>Tipos de Refeição</span>
+            </button>
+            <button data-tab="recipes" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                <i class="fa-solid fa-utensils w-5 text-center"></i>
+                <span>Receitas</span>
+            </button>
+            <button data-tab="ingredients" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                <i class="fa-solid fa-carrot w-5 text-center"></i>
+                <span>Ingredientes</span>
+            </button>
+            <button data-tab="backup" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all text-slate-600 hover:bg-slate-50 hover:text-slate-900">
+                <i class="fa-solid fa-right-left w-5 text-center"></i>
+                <span>Importar / Exportar</span>
+            </button>
+        </nav>
+
+        <div class="p-4 border-t border-slate-100 space-y-2">
+            <button onclick="app.resetDemoData()" class="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-brand-700 bg-brand-50 hover:bg-brand-100 rounded-xl transition-colors">
+                <i class="fa-solid fa-rotate-left"></i> Restaurar Dieta Padrão
+            </button>
+            <button onclick="app.clearAllData()" class="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-xl transition-colors">
+                <i class="fa-solid fa-trash-can"></i> Limpar Tudo
+            </button>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-4 md:p-8 max-w-7xl mx-auto w-full overflow-x-hidden">
+
+        <!-- TAB 1: LISTA DE COMPRAS DA SEMANA -->
+        <section id="tab-shopping" class="tab-content space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 no-print">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900">Lista de Compras da Semana</h2>
+                    <p class="text-sm text-slate-500 mt-1">Calculada automaticamente com base no seu planejamento semanal da dieta.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="app.copyShoppingList()" class="px-4 py-2.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-medium shadow-sm flex items-center gap-2 transition-colors">
+                        <i class="fa-regular fa-copy"></i> Copiar Lista
+                    </button>
+                    <button onclick="window.print()" class="px-4 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-medium shadow-sm flex items-center gap-2 transition-colors">
+                        <i class="fa-solid fa-print"></i> Imprimir
+                    </button>
+                </div>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 no-print">
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-money-bill-wave"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Compra Completa</p>
+                        <p id="summary-total-cost" class="text-2xl font-bold text-slate-900">R$ 0,00</p>
+                        <p class="text-[11px] text-slate-400">Embalagens inteiras</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-chart-pie"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Custo Real Consumido</p>
+                        <p id="summary-real-cost" class="text-2xl font-bold text-emerald-700">R$ 0,00</p>
+                        <p class="text-[11px] text-slate-400">Proporcional na semana</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-box-open"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Sobra em Estoque</p>
+                        <p id="summary-stock-diff" class="text-2xl font-bold text-amber-700">R$ 0,00</p>
+                        <p class="text-[11px] text-slate-400">Fica para próximas semanas</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-list-check"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Itens / Progresso</p>
+                        <p id="summary-total-items" class="text-2xl font-bold text-slate-900">0 itens</p>
+                        <p id="summary-checked-progress" class="text-[11px] text-slate-500">0 / 0 marcados</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Printable Shopping List Area -->
+            <div id="print-area" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                    <div>
+                        <h3 class="font-bold text-slate-900">Itens Necessários</h3>
+                        <p class="text-xs text-slate-500 mt-0.5 hidden print:block">Gerado por MenuMarket - Planejamento Semanal</p>
+                    </div>
+                    <button onclick="app.uncheckAllShopping()" class="no-print text-xs font-medium text-slate-500 hover:text-slate-800 transition-colors">
+                        Desmarcar todos
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-3 px-4 w-12 text-center">Ok</th>
+                                <th class="py-3 px-4">Ingrediente</th>
+                                <th class="py-3 px-4">Qtd. Necessária</th>
+                                <th class="py-3 px-4">Equiv. Embalagens</th>
+                                <th class="py-3 px-4 text-right">Custo Real Consumido</th>
+                                <th class="py-3 px-4 text-right">Custo Embalagem</th>
+                            </tr>
+                        </thead>
+                        <tbody id="shopping-list-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                    </table>
+                </div>
+                <div id="shopping-empty-state" class="hidden p-12 text-center">
+                    <div class="w-16 h-16 bg-slate-100 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
+                        <i class="fa-solid fa-basket-shopping"></i>
+                    </div>
+                    <h4 class="text-slate-700 font-semibold">Sua lista está vazia</h4>
+                    <p class="text-slate-500 text-sm mt-1">Adicione receitas na aba "Planejamento Semanal" para gerar a lista automaticamente.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: PLANEJAMENTO SEMANAL -->
+        <section id="tab-planner" class="tab-content hidden space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-bold text-slate-900">Planejamento Semanal</h2>
+                    <p class="text-sm text-slate-500 mt-1">Clique em qualquer célula para adicionar ou remover receitas de Segunda a Domingo.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="app.autoFillWeekPlan()" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-medium transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Preencher Automático
+                    </button>
+                    <button onclick="app.clearWeekPlan()" class="px-4 py-2 bg-white border border-slate-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-slate-600 rounded-xl text-sm font-medium transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-eraser"></i> Limpar Semana
+                    </button>
+                </div>
+            </div>
+
+            <!-- Painel de Resumo Financeiro da Semana (Tempo Real) -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white rounded-2xl p-5 border border-emerald-200 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-utensils"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Custo Real da Semana (Consumido)</p>
+                        <p id="planner-real-cost" class="text-2xl font-bold text-emerald-700">R$ 0,00</p>
+                        <p class="text-[11px] text-slate-400">Proporcional aos ingredientes usados</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-cart-shopping"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Custo da Compra Completa</p>
+                        <p id="planner-package-cost" class="text-2xl font-bold text-slate-900">R$ 0,00</p>
+                        <p class="text-[11px] text-slate-400">Arredondado em embalagens inteiras</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-4">
+                    <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl">
+                        <i class="fa-solid fa-calendar-day"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Média por Dia</p>
+                        <p id="planner-avg-day-cost" class="text-2xl font-bold text-blue-700">R$ 0,00</p>
+                        <p id="planner-active-days-label" class="text-[11px] text-slate-400">Baseado nos dias planejados</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table id="planner-table" class="w-full text-left border-collapse min-w-[980px]">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-3.5 px-4 font-semibold sticky left-0 bg-slate-50 z-10 w-52 border-r border-slate-200">Refeição / Dia</th>
+                                <th class="py-3.5 px-3 font-semibold text-center w-36">Segunda</th>
+                                <th class="py-3.5 px-3 font-semibold text-center w-36">Terça</th>
+                                <th class="py-3.5 px-3 font-semibold text-center w-36">Quarta</th>
+                                <th class="py-3.5 px-3 font-semibold text-center w-36">Quinta</th>
+                                <th class="py-3.5 px-3 font-semibold text-center w-36">Sexta</th>
+                                <th class="py-3.5 px-3 font-semibold text-center w-36">Sábado</th>
+                                <th class="py-3.5 px-3 font-semibold text-center w-36">Domingo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="planner-tbody" class="divide-y divide-slate-200 text-sm"></tbody>
+                        <tfoot id="planner-tfoot" class="bg-slate-50 border-t-2 border-slate-200 text-sm font-bold"></tfoot>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Modal for Adding/Editing Planner Cell -->
+        <div id="planner-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+            <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900" id="planner-modal-title">Planejar Refeição</h3>
+                        <p class="text-xs text-slate-500" id="planner-modal-subtitle"></p>
+                    </div>
+                    <button onclick="app.closePlannerModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                        <i class="fa-solid fa-xmark text-xl"></i>
+                    </button>
+                </div>
+                <div id="planner-slot-items" class="space-y-2 mb-4 max-h-48 overflow-y-auto"></div>
+                <form id="planner-add-form" class="border-t border-slate-100 pt-4 space-y-3">
+                    <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Adicionar Receita</h4>
+                    <div class="flex gap-2">
+                        <select id="planner-recipe-select" required class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></select>
+                        <input id="planner-portions-input" type="number" min="0.5" step="0.5" value="1" required title="Porções" class="w-20 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    </div>
+                    <button type="submit" class="w-full py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-medium transition-colors flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Adicionar ao Dia
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- TAB 3: TIPOS DE REFEIÇÃO -->
+        <section id="tab-mealtypes" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900">Tipos de Refeição</h2>
+                <p class="text-sm text-slate-500 mt-1">Defina os horários das suas refeições e as receitas associadas a cada uma.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 h-fit">
+                    <h3 id="mealtype-form-title" class="font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-plus-circle text-brand-600"></i> Novo Tipo de Refeição
+                    </h3>
+                    <form id="mealtype-form" class="space-y-4">
+                        <input type="hidden" id="mealtype-id">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Nome da Refeição</label>
+                            <input type="text" id="mealtype-name" required placeholder="Ex: Café da manhã" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Horário</label>
+                            <input type="time" id="mealtype-time" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-2">Receitas Associadas</label>
+                            <div id="mealtype-recipes-checkboxes" class="space-y-2 max-h-56 overflow-y-auto bg-slate-50 p-3 rounded-xl border border-slate-200"></div>
+                        </div>
+                        <div class="flex gap-2 pt-2">
+                            <button type="submit" class="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-medium transition-colors">Salvar</button>
+                            <button type="button" id="mealtype-cancel-btn" onclick="app.resetMealTypeForm()" class="hidden px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition-colors">Cancelar</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden h-fit">
+                    <div class="p-5 border-b border-slate-100">
+                        <h3 class="font-bold text-slate-900">Refeições Cadastradas</h3>
+                    </div>
+                    <div id="mealtypes-list" class="divide-y divide-slate-100"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: RECEITAS -->
+        <section id="tab-recipes" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900">Cadastro de Receitas</h2>
+                <p class="text-sm text-slate-500 mt-1">Gerencie suas receitas com ingredientes, quantidades e modo de preparo opcional.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 h-fit">
+                    <h3 id="recipe-form-title" class="font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-plus-circle text-brand-600"></i> Nova Receita
+                    </h3>
+                    <form id="recipe-form" class="space-y-4">
+                        <input type="hidden" id="recipe-id">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Nome da Receita</label>
+                            <input type="text" id="recipe-name" required placeholder="Ex: Café da manhã completo" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="text-xs font-medium text-slate-600">Ingredientes da Receita</label>
+                                <button type="button" onclick="app.addRecipeIngredientRow()" class="text-xs font-semibold text-brand-600 hover:text-brand-700 flex items-center gap-1">
+                                    <i class="fa-solid fa-plus"></i> Adicionar
+                                </button>
+                            </div>
+                            <div id="recipe-ingredients-container" class="space-y-2"></div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Modo de Preparo (opcional)</label>
+                            <textarea id="recipe-instructions" rows="3" placeholder="Descreva os passos de preparo..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                        </div>
+
+                        <div class="flex gap-2 pt-2">
+                            <button type="submit" class="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-medium transition-colors">Salvar Receita</button>
+                            <button type="button" id="recipe-cancel-btn" onclick="app.resetRecipeForm()" class="hidden px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition-colors">Cancelar</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-7 space-y-4" id="recipes-list"></div>
+            </div>
+        </section>
+
+        <!-- TAB 5: INGREDIENTES -->
+        <section id="tab-ingredients" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900">Cadastro de Ingredientes</h2>
+                <p class="text-sm text-slate-500 mt-1">Cadastre os itens com o tamanho da embalagem de compra e o preço médio no mercado.</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 h-fit">
+                    <h3 id="ing-form-title" class="font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-plus-circle text-brand-600"></i> Novo Ingrediente
+                    </h3>
+                    <form id="ingredient-form" class="space-y-4">
+                        <input type="hidden" id="ing-id">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Nome do Ingrediente</label>
+                            <input type="text" id="ing-name" required placeholder="Ex: Aveia em flocos" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Qtd. Embalagem</label>
+                                <input type="number" id="ing-qty" required min="0.01" step="0.01" placeholder="Ex: 500" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">Unidade</label>
+                                <select id="ing-unit" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                    <option value="g">g</option>
+                                    <option value="kg">kg</option>
+                                    <option value="ml">ml</option>
+                                    <option value="L">L</option>
+                                    <option value="un">un</option>
+                                    <option value="fatia">fatia</option>
+                                    <option value="colher de sopa">colher de sopa</option>
+                                    <option value="colher de chá">colher de chá</option>
+                                    <option value="xícara">xícara</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-600 mb-1">Preço da Embalagem (R$)</label>
+                            <input type="number" id="ing-price" required min="0" step="0.01" placeholder="Ex: 5.00" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                        <div class="flex gap-2 pt-2">
+                            <button type="submit" class="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-medium transition-colors">Salvar Ingrediente</button>
+                            <button type="button" id="ing-cancel-btn" onclick="app.resetIngredientForm()" class="hidden px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition-colors">Cancelar</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden h-fit">
+                    <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="font-bold text-slate-900">Ingredientes Cadastrados</h3>
+                        <span id="ingredients-count" class="text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">0 itens</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-3 px-4">Nome</th>
+                                    <th class="py-3 px-4">Embalagem</th>
+                                    <th class="py-3 px-4 text-right">Preço (R$)</th>
+                                    <th class="py-3 px-4 text-right w-24">Ações</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ingredients-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 6: IMPORTAR / EXPORTAR (BACKUP & DADOS) -->
+        <section id="tab-backup" class="tab-content hidden space-y-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900">Importar / Exportar Dados</h2>
+                <p class="text-sm text-slate-500 mt-1">Faça backup completo do seu planejamento, transfira para outro dispositivo ou exporte planilhas em CSV.</p>
+            </div>
+
+            <!-- Resumo Visual dos Registros Atuais -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid fa-carrot"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Ingredientes</p>
+                        <p id="backup-count-ingredients" class="text-2xl font-bold text-slate-900">0</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid fa-utensils"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Receitas</p>
+                        <p id="backup-count-recipes" class="text-2xl font-bold text-slate-900">0</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid fa-clock"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Refeições</p>
+                        <p id="backup-count-mealtypes" class="text-2xl font-bold text-slate-900">0</p>
+                    </div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg shrink-0">
+                        <i class="fa-solid fa-calendar-check"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Planejamentos</p>
+                        <p id="backup-count-plans" class="text-2xl font-bold text-slate-900">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Exportar Dados -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5 h-fit">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-download"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900">Exportar Dados</h3>
+                            <p class="text-xs text-slate-500">Salve uma cópia de segurança ou exporte para planilha.</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                            <div>
+                                <h4 class="text-sm font-semibold text-slate-800">Backup Completo (JSON)</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">Inclui ingredientes, receitas, tipos de refeição, planejamento semanal e itens marcados como comprados.</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="app.exportBackupJSON()" class="flex-1 min-w-[160px] py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-sm font-medium transition-colors flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-file-arrow-down"></i> Baixar .json
+                                </button>
+                                <button onclick="app.copyBackupJSON()" class="flex-1 min-w-[160px] py-2.5 px-4 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl text-sm font-medium transition-colors flex items-center justify-center gap-2">
+                                    <i class="fa-regular fa-copy"></i> Copiar JSON
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-3">
+                            <div>
+                                <h4 class="text-sm font-semibold text-slate-800">Exportar Resumo (CSV / Excel)</h4>
+                                <p class="text-xs text-slate-500 mt-0.5">Ideal para abrir no Excel ou Google Planilhas.</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="app.exportShoppingCSV()" class="flex-1 min-w-[160px] py-2.5 px-4 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl text-sm font-medium transition-colors flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-file-csv text-emerald-600"></i> Lista de Compras (.csv)
+                                </button>
+                                <button onclick="app.exportPlannerCSV()" class="flex-1 min-w-[160px] py-2.5 px-4 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl text-sm font-medium transition-colors flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-table text-blue-600"></i> Planejamento (.csv)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Importar Dados -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5 h-fit">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-upload"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-slate-900">Importar Dados</h3>
+                            <p class="text-xs text-slate-500">Envie um arquivo de backup (.json) ou cole o conteúdo abaixo.</p>
+                        </div>
+                    </div>
+
+                    <!-- Área Drag and Drop -->
+                    <div id="backup-dropzone" class="border-2 border-dashed border-slate-300 hover:border-brand-500 hover:bg-brand-50/40 rounded-2xl p-6 text-center cursor-pointer transition-colors">
+                        <input type="file" id="backup-file-input" accept=".json,application/json" class="hidden">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-3 text-xl">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700">Clique para selecionar ou arraste o arquivo .json aqui</p>
+                        <p class="text-xs text-slate-400 mt-1">Os dados serão validados antes de substituir o backup atual.</p>
+                    </div>
+
+                    <!-- Importação Manual via Textarea -->
+                    <div class="space-y-2">
+                        <label for="backup-json-textarea" class="block text-xs font-medium text-slate-600">Ou cole o JSON manualmente:</label>
+                        <textarea id="backup-json-textarea" rows="5" placeholder='{"ingredients": [...], "recipes": [...], "mealTypes": [...], "plan": {...}, "checkedItems": {...}}' class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+                        <button onclick="app.importFromTextarea()" class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium transition-colors flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-file-import"></i> Validar e Importar JSON
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Zona de Gerenciamento Rápido -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h3 class="font-bold text-slate-900">Gerenciamento Rápido</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Restaure a dieta padrão pré-cadastrada ou apague todos os dados do navegador.</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="app.resetDemoData()" class="px-4 py-2.5 bg-brand-50 hover:bg-brand-100 text-brand-700 rounded-xl text-sm font-medium transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-rotate-left"></i> Restaurar Dieta Padrão
+                    </button>
+                    <button onclick="app.clearAllData()" class="px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-sm font-medium transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-trash-can"></i> Limpar Todos os Dados
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Application Logic -->
+    <script>
+        const STORAGE_KEY = 'menumarket_dieta2_data';
+        const DAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+        const UNITS = ['g', 'kg', 'ml', 'L', 'un', 'fatia', 'colher de sopa', 'colher de chá', 'xícara'];
+
+        // Dados completos da dieta_2.txt pré-cadastrados
+        const getDietData = () => {
+            const plan = {};
+            const dayVariants = {
+                'Segunda': {
+                    cafe: 'rec_crepioca_salgada',
+                    lanche1: 'rec_bolo_banana',
+                    almoco: 'rec_prato_almoco',
+                    lanche2: 'rec_muffin_salgado',
+                    lanche3: 'rec_biscoitinhos_bem',
+                    noite: 'rec_sanduiche_natural',
+                    jantar: 'rec_omelete_vegetais'
+                },
+                'Terça': {
+                    cafe: 'rec_suco_natural',
+                    lanche1: 'rec_cookie_banana',
+                    almoco: 'rec_prato_almoco',
+                    lanche2: 'rec_bolo_banana',
+                    lanche3: 'rec_bolinhos_salgados',
+                    noite: 'rec_sanduiche_natural',
+                    jantar: 'rec_tomate_recheado'
+                },
+                'Quarta': {
+                    cafe: 'rec_panqueca_integral',
+                    lanche1: 'rec_biscoitinhos_bem',
+                    almoco: 'rec_prato_almoco',
+                    lanche2: 'rec_pasta_ricota',
+                    lanche3: 'rec_cookie_banana',
+                    noite: 'rec_sanduiche_natural',
+                    jantar: 'rec_omelete_verde'
+                },
+                'Quinta': {
+                    cafe: 'rec_crepioca_doce',
+                    lanche1: 'rec_bolo_banana',
+                    almoco: 'rec_prato_almoco',
+                    lanche2: 'rec_muffin_salgado',
+                    lanche3: 'rec_biscoitinhos_bem',
+                    noite: 'rec_sanduiche_natural',
+                    jantar: 'rec_crepioca_salgada'
+                },
+                'Sexta': {
+                    cafe: 'rec_suco_natural',
+                    lanche1: 'rec_cookie_banana',
+                    almoco: 'rec_prato_almoco',
+                    lanche2: 'rec_cupcake_cenoura',
+                    lanche3: 'rec_bolinhos_salgados',
+                    noite: 'rec_sanduiche_natural',
+                    jantar: 'rec_omelete_vegetais'
+                },
+                'Sábado': {
+                    cafe: 'rec_panqueca_integral',
+                    lanche1: 'rec_cupcake_cenoura',
+                    almoco: 'rec_prato_almoco',
+                    lanche2: 'rec_pasta_ricota',
+                    lanche3: 'rec_cookie_banana',
+                    noite: 'rec_sanduiche_natural',
+                    jantar: 'rec_tomate_recheado'
+                },
+                'Domingo': {
+                    cafe: 'rec_crepioca_doce',
+                    lanche1: 'rec_biscoitinhos_bem',
+                    almoco: 'rec_prato_almoco',
+                    lanche2: 'rec_bolo_banana',
+                    lanche3: 'rec_bolinhos_salgados',
+                    noite: 'rec_sanduiche_natural',
+                    jantar: 'rec_prato_almoco'
+                }
+            };
+
+            DAYS.forEach(day => {
+                const v = dayVariants[day];
+                plan[`${day}_mt_cafe_manha`] = [{ recipeId: v.cafe, portions: 1 }];
+                plan[`${day}_mt_lanche_manha`] = [{ recipeId: v.lanche1, portions: 1 }];
+                plan[`${day}_mt_almoco`] = [{ recipeId: v.almoco, portions: 1 }];
+                plan[`${day}_mt_lanche_tarde`] = [{ recipeId: v.lanche2, portions: 1 }];
+                plan[`${day}_mt_lanche_tarde_2`] = [{ recipeId: v.lanche3, portions: 1 }];
+                plan[`${day}_mt_lanche_noite`] = [{ recipeId: v.noite, portions: 1 }];
+                plan[`${day}_mt_jantar`] = [{ recipeId: v.jantar, portions: 1 }];
+            });
+
+            return {
+                ingredients: [
+                    { id: 'ing_ovo', name: 'Ovo', qty: 30, unit: 'un', price: 24.00 },
+                    { id: 'ing_tapioca', name: 'Goma de tapioca', qty: 500, unit: 'g', price: 8.50 },
+                    { id: 'ing_aveia', name: 'Aveia em flocos', qty: 500, unit: 'g', price: 9.00 },
+                    { id: 'ing_chia', name: 'Semente de chia / linhaça', qty: 250, unit: 'g', price: 11.00 },
+                    { id: 'ing_banana', name: 'Banana', qty: 12, unit: 'un', price: 11.00 },
+                    { id: 'ing_maca', name: 'Maçã', qty: 6, unit: 'un', price: 9.50 },
+                    { id: 'ing_laranja', name: 'Laranja', qty: 12, unit: 'un', price: 10.00 },
+                    { id: 'ing_cenoura', name: 'Cenoura', qty: 1000, unit: 'g', price: 6.50 },
+                    { id: 'ing_couve', name: 'Couve-folha / folhas verdes', qty: 500, unit: 'g', price: 7.00 },
+                    { id: 'ing_gengibre', name: 'Gengibre', qty: 250, unit: 'g', price: 6.00 },
+                    { id: 'ing_fermento', name: 'Fermento químico em pó', qty: 100, unit: 'g', price: 5.50 },
+                    { id: 'ing_oleo', name: 'Óleo / azeite de oliva', qty: 500, unit: 'ml', price: 26.00 },
+                    { id: 'ing_farinha_integral', name: 'Farinha de trigo integral', qty: 1000, unit: 'g', price: 9.00 },
+                    { id: 'ing_farinha_trigo', name: 'Farinha de trigo', qty: 1000, unit: 'g', price: 6.00 },
+                    { id: 'ing_acucar_mascavo', name: 'Açúcar mascavo', qty: 500, unit: 'g', price: 9.50 },
+                    { id: 'ing_manteiga', name: 'Manteiga / margarina', qty: 200, unit: 'g', price: 11.00 },
+                    { id: 'ing_castanha_para', name: 'Castanha-do-pará', qty: 250, unit: 'g', price: 24.00 },
+                    { id: 'ing_coco_ralado', name: 'Coco ralado', qty: 100, unit: 'g', price: 6.50 },
+                    { id: 'ing_ameixa_seca', name: 'Ameixa preta sem caroço', qty: 200, unit: 'g', price: 12.00 },
+                    { id: 'ing_damasco', name: 'Damasco seco', qty: 200, unit: 'g', price: 16.00 },
+                    { id: 'ing_sementes_mix', name: 'Sementes (girassol / abóbora)', qty: 200, unit: 'g', price: 11.50 },
+                    { id: 'ing_limao', name: 'Limão', qty: 6, unit: 'un', price: 5.00 },
+                    { id: 'ing_suco_maca', name: 'Suco de maçã natural', qty: 1000, unit: 'ml', price: 13.00 },
+                    { id: 'ing_mel', name: 'Mel', qty: 250, unit: 'g', price: 16.00 },
+                    { id: 'ing_atum', name: 'Atum em lata', qty: 170, unit: 'g', price: 11.50 },
+                    { id: 'ing_frango', name: 'Peito de frango / filé', qty: 1000, unit: 'g', price: 23.00 },
+                    { id: 'ing_carne_moida', name: 'Carne moída / bife', qty: 1000, unit: 'g', price: 36.00 },
+                    { id: 'ing_legumes', name: 'Legumes variados', qty: 1000, unit: 'g', price: 11.00 },
+                    { id: 'ing_batata_doce', name: 'Batata-doce', qty: 1000, unit: 'g', price: 7.00 },
+                    { id: 'ing_ricota', name: 'Ricota fresca', qty: 500, unit: 'g', price: 14.00 },
+                    { id: 'ing_iogurte', name: 'Iogurte natural', qty: 170, unit: 'g', price: 4.20 },
+                    { id: 'ing_manjericao', name: 'Manjericão / tempero verde', qty: 100, unit: 'g', price: 4.50 },
+                    { id: 'ing_alho', name: 'Alho', qty: 200, unit: 'g', price: 6.50 },
+                    { id: 'ing_tomate', name: 'Tomate', qty: 1000, unit: 'g', price: 9.00 },
+                    { id: 'ing_requeijao_light', name: 'Requeijão light', qty: 200, unit: 'g', price: 9.50 },
+                    { id: 'ing_cebola', name: 'Cebola', qty: 1000, unit: 'g', price: 6.00 },
+                    { id: 'ing_ervilha', name: 'Ervilha / lentilha', qty: 500, unit: 'g', price: 8.50 },
+                    { id: 'ing_quinua', name: 'Quinua em flocos', qty: 200, unit: 'g', price: 12.00 },
+                    { id: 'ing_acafrao', name: 'Açafrão em pó', qty: 50, unit: 'g', price: 6.00 },
+                    { id: 'ing_arroz_integral', name: 'Arroz integral', qty: 1000, unit: 'g', price: 8.50 },
+                    { id: 'ing_feijao', name: 'Feijão', qty: 1000, unit: 'g', price: 9.00 },
+                    { id: 'ing_pao_integral', name: 'Pão 100% integral', qty: 500, unit: 'g', price: 11.50 },
+                    { id: 'ing_queijo_branco', name: 'Queijo branco (minas/ricota)', qty: 300, unit: 'g', price: 16.00 },
+                    { id: 'ing_leite_semi', name: 'Leite semidesnatado', qty: 1000, unit: 'ml', price: 5.50 },
+                    { id: 'ing_agua', name: 'Água', qty: 1000, unit: 'ml', price: 0.00 }
+                ],
+                recipes: [
+                    {
+                        id: 'rec_suco_natural',
+                        name: 'Sucos Naturais (combinações)',
+                        instructions: 'Bater todos os ingredientes com água, não adoçar e não coar. Adicionar 1 colher de fibra (linhaça, aveia, gergelim ou chia).',
+                        ingredients: [
+                            { ingredientId: 'ing_laranja', qty: 2, unit: 'un' },
+                            { ingredientId: 'ing_maca', qty: 1, unit: 'un' },
+                            { ingredientId: 'ing_couve', qty: 40, unit: 'g' },
+                            { ingredientId: 'ing_gengibre', qty: 10, unit: 'g' },
+                            { ingredientId: 'ing_chia', qty: 1, unit: 'colher de sopa' },
+                            { ingredientId: 'ing_agua', qty: 250, unit: 'ml' }
+                        ]
+                    },
+                    {
+                        id: 'rec_crepioca_doce',
+                        name: 'Crepioca Doce',
+                        instructions: 'Misturar ovo, tapioca, aveia e chia. Rechear com banana, canela e mel ou coco ralado.',
+                        ingredients: [
+                            { ingredientId: 'ing_ovo', qty: 1, unit: 'un' },
+                            { ingredientId: 'ing_tapioca', qty: 1, unit: 'colher de sopa' },
+                            { ingredientId: 'ing_aveia', qty: 1, unit: 'colher de sopa' },
+                            { ingredientId: 'ing_chia', qty: 1, unit: 'colher de chá' },
+                            { ingredientId: 'ing_banana', qty: 1, unit: 'un' }
+                        ]
+                    },
+                    {
+                        id: 'rec_crepioca_salgada',
+                        name: 'Crepioca Salgada / Pizza',
+                        instructions: 'Misturar ovo, tapioca, aveia e chia. Rechear com queijo branco, tomate e temperos.',
+                        ingredients: [
+                            { ingredientId: 'ing_ovo', qty: 1, unit: 'un' },
+                            { ingredientId: 'ing_tapioca', qty: 1, unit: 'colher de sopa' },
+                            { ingredientId: 'ing_aveia', qty: 1, unit: 'colher de sopa' },
+                            { ingredientId: 'ing_chia', qty: 1, unit: 'colher de chá' },
+                            { ingredientId: 'ing_queijo_branco', qty: 40, unit: 'g' },
+                            { ingredientId: 'ing_tomate', qty: 80, unit: 'g' }
+                        ]
+                    },
+                    {
+                        id: 'rec_bolo_banana',
+                        name: 'Bolo de Banana (porção)',
+                        instructions: 'Liquidificar ovos, óleo e bananas; misturar aveia, linhaça, maçã, fermento e especiarias. Assar 40-50 min.',
+                        ingredients: [
+                            { ingredientId: 'ing_ovo', qty: 1, unit: 'un' },
+                            { ingredientId: 'ing_oleo', qty: 15, unit: 'ml' },
+                            { ingredientId: 'ing_banana', qty: 1, unit: 'un' },
+                            { ingredientId: 'ing_aveia', qty: 35, unit: 'g' },
+                            { ingredientId: 'ing_chia', qty: 1, unit: 'colher de sopa' },
+                            { ingredientId: 'ing_fermento', qty: 2, unit: 'g' }
+                        ]
+                    },
+                    {
+                        id: 'rec_cupcake_cenoura',
+                        name: 'Cupcake Integral de Cenoura (porção)',
+                        instructions: 'Bater cenoura, farinhas, açúcar mascavo, manteiga e fermento. Assar por ~30 min.',
+                        ingredients: [
+                            { ingredientId: 'ing_cenoura', qty: 50, unit: 'g' },
+                            { ingredientId: 'ing_farinha_integral', qty: 35, unit: 'g' },
+                            { ingredientId: 'ing_acucar_mascavo', qty: 25, unit: 'g' },
+                            { ingredientId: 'ing_manteiga', qty: 15, unit: 'g' },
+                            { ingredientId: 'ing_fermento', qty: 2, unit: 'g' }
+                        ]
+                    },
+                    {
+                        id: 'rec_biscoitinhos_bem',
+                        name: 'Biscoitinhos do Bem (porção)',
+                        instructions: 'Processar castanhas, coco, ameixa, damasco, sementes, raspas de limão e suco de maçã. Assar 15 min.',
+                        ingredients: [
+                            { ingredientId: 'ing_castanha_para', qty: 20, unit: 'g' },
+                            { ingredientId: 'ing_coco_ralado', qty: 15, unit: 'g' },
+                            { ingredientId: 'ing_ameixa_seca', qty: 25, unit: 'g' },
+                            { ingredientId: 'ing_damasco', qty: 15, unit: 'g' },
+                            { ingredientId: 'ing_sementes_mix', qty: 15, unit: 'g' }
+                        ]
+                    },
+                    {
+                        id: 'rec_cookie_banana',
+                        name: 'Cookie de Banana com Aveia (porção)',
+                        instructions: 'Misturar aveia, suco de maçã, banana amassada, mel e baunilha. Assar a 180°C por ~20 min.',
+                        ingredients: [
+                            { ingredientId: 'ing_aveia', qty: 45, unit: 'g' },
+                            { ingredientId: 'ing_suco_maca', qty: 40, unit: 'ml' },
+                            { ingredientId: 'ing_banana', qty: 1, unit: 'un' },
+                            { ingredientId: 'ing_mel', qty: 5, unit: 'g' }
+                        ]
+                    },
+                    {
+                        id: 'rec_muffin_salgado',
+                        name: 'Muffin Salgado (porção)',
+                        instructions: 'Misturar ovos, atum ou frango desfiado, aveia, legumes e fermento. Assar até dourar.',
+                        ingredients: [
+                            { ingredientId: 'ing_ovo', qty: 1, unit: 'un' },
+                            { ingredientId: 'ing_atum', qty: 45, unit: 'g' },
+                            { ingredientId: 'ing_aveia', qty: 40, unit: 'g' },
+                            { ingredientId: 'ing_legumes', qty: 60, unit: 'g' },
+                            { ingredientId: 'ing_fermento', qty: 2, unit: 'g' }
+                        ]
+                    },
+                    {
+                        id: 'rec_bolinhos_salgados',
+                        name: 'Bolinhos Salgados (porção)',
+                        instructions: 'Esmagar batata-doce com frango/atum e legumes, cobrir com sementes e assar.',
+                        ingredients: [
+                            { ingredientId: 'ing_batata_doce', qty: 120, unit: 'g' },
+                            { ingredientId: 'ing_frango', qty: 60, unit: 'g' },
+                            { ingredientId: 'ing_legumes', qty: 60, unit: 'g' },
+                            { ingredientId: 'ing_sementes_mix', qty: 10, unit: 'g' }
+                        ]
+                    },
+                    {
+                        id: 'rec_pasta_ricota',
+                        name: 'Pasta de Ricota com Manjericão',
+                        instructions: 'Bater ricota, iogurte, manjericão, alho e tempero verde até ficar cremosa.',
+                        ingredients: [
+                            { ingredientId: 'ing_ricota', qty: 120, unit: 'g' },
+                            { ingredientId: 'ing_iogurte', qty: 85, unit: 'g' },
+                            { ingredientId: 'ing_manjericao', qty: 15, unit: 'g' },
+                            { ingredientId: 'ing_alho', qty: 5, unit: 'g' }
+                        ]
+                    },
+                    {
+                        id: 'rec_tomate_recheado',
+                        name: 'Tomate Recheado',
+                        instructions: 'Rechear tomates com ricota, requeijão light, linhaça e manjericão. Assar por 20 min.',
+                        ingredients: [
+                            { ingredientId: 'ing_tomate', qty: 250, unit: 'g' },
+                            { ingredientId: 'ing_ricota', qty: 80, unit: 'g' },
+                            { ingredientId: 'ing_requeijao_light', qty: 30, unit: 'g' },
+                            { ingredientId: 'ing_chia', qty: 10, unit: 'g' },
+                            { ingredientId: 'ing_manjericao', qty: 10, unit: 'g' }
+                        ]
+                    },
+                    {
+                        id: 'rec_omelete_vegetais',
+                        name: 'Omelete de Vegetais com Quinua',
+                        instructions: 'Bater ovos com cebola, ervilha, quinua, chia, salsa, cenoura e açafrão. Dourar em frigideira.',
+                        ingredients: [
+                            { ingredientId: 'ing_ovo', qty: 2, unit: 'un' },
+                            { ingredientId: 'ing_cebola', qty: 40, unit: 'g' },
+                            { ingredientId: 'ing_ervilha', qty: 20, unit: 'g' },
+                            { ingredientId: 'ing_quinua', qty: 20, unit: 'g' },
+                            { ingredientId: 'ing_chia', qty: 10, unit: 'g' },
+                            { ingredientId: 'ing_cenoura', qty: 20, unit: 'g' },
+                            { ingredientId: 'ing_acafrao', qty: 5, unit: 'g' }
+                        ]
+                    },
+                    {
+                        id: 'rec_omelete_verde',
+                        name: 'Omelete Verde',
+                        instructions: 'Bater ovos com folhas verdes, cebola, tomate e temperos. Dourar na frigideira.',
+                        ingredients: [
+                            { ingredientId: 'ing_ovo', qty: 2, unit: 'un' },
+                            { ingredientId: 'ing_couve', qty: 60, unit: 'g' },
+                            { ingredientId: 'ing_cebola', qty: 40, unit: 'g' },
+                            { ingredientId: 'ing_tomate', qty: 60, unit: 'g' }
+                        ]
+                    },
+                    {
+                        id: 'rec_panqueca_integral',
+                        name: 'Panqueca Integral',
+                        instructions: 'Preparar massa com farinha integral, aveia, água, azeite e ovo. Rechear com frango desfiado e legumes.',
+                        ingredients: [
+                            { ingredientId: 'ing_farinha_integral', qty: 30, unit: 'g' },
+                            { ingredientId: 'ing_aveia', qty: 45, unit: 'g' },
+                            { ingredientId: 'ing_ovo', qty: 1, unit: 'un' },
+                            { ingredientId: 'ing_oleo', qty: 10, unit: 'ml' },
+                            { ingredientId: 'ing_frango', qty: 120, unit: 'g' },
+                            { ingredientId: 'ing_tomate', qty: 70, unit: 'g' }
+                        ]
+                    },
+                    {
+                        id: 'rec_sanduiche_natural',
+                        name: 'Sanduíche Natural',
+                        instructions: 'Montar com 2 fatias de pão 100% integral, ovo ou frango, queijo branco e 3 tipos de legumes/folhas.',
+                        ingredients: [
+                            { ingredientId: 'ing_pao_integral', qty: 60, unit: 'g' },
+                            { ingredientId: 'ing_queijo_branco', qty: 40, unit: 'g' },
+                            { ingredientId: 'ing_ovo', qty: 1, unit: 'un' },
+                            { ingredientId: 'ing_couve', qty: 40, unit: 'g' },
+                            { ingredientId: 'ing_tomate', qty: 50, unit: 'g' }
+                        ]
+                    },
+                    {
+                        id: 'rec_prato_almoco',
+                        name: 'Prato Almoço / Jantar (Arroz, Feijão, Proteína e Saladas)',
+                        instructions: 'Montar com arroz integral, feijão/leguminosa, proteína magra e 3 tipos de saladas com azeite.',
+                        ingredients: [
+                            { ingredientId: 'ing_arroz_integral', qty: 90, unit: 'g' },
+                            { ingredientId: 'ing_feijao', qty: 80, unit: 'g' },
+                            { ingredientId: 'ing_frango', qty: 120, unit: 'g' },
+                            { ingredientId: 'ing_couve', qty: 70, unit: 'g' },
+                            { ingredientId: 'ing_cenoura', qty: 50, unit: 'g' },
+                            { ingredientId: 'ing_oleo', qty: 10, unit: 'ml' }
+                        ]
+                    }
+                ],
+                mealTypes: [
+                    { id: 'mt_cafe_manha', name: 'Café da manhã', time: '07:00', recipeIds: ['rec_crepioca_doce', 'rec_crepioca_salgada', 'rec_suco_natural', 'rec_panqueca_integral'] },
+                    { id: 'mt_lanche_manha', name: 'Lanche da manhã', time: '10:00', recipeIds: ['rec_bolo_banana', 'rec_cookie_banana', 'rec_biscoitinhos_bem', 'rec_cupcake_cenoura'] },
+                    { id: 'mt_almoco', name: 'Almoço', time: '12:00', recipeIds: ['rec_prato_almoco'] },
+                    { id: 'mt_lanche_tarde', name: 'Lanche da tarde', time: '15:00', recipeIds: ['rec_muffin_salgado', 'rec_bolo_banana', 'rec_pasta_ricota', 'rec_cupcake_cenoura'] },
+                    { id: 'mt_lanche_tarde_2', name: 'Lanche da tarde 2', time: '18:00', recipeIds: ['rec_biscoitinhos_bem', 'rec_bolinhos_salgados', 'rec_cookie_banana'] },
+                    { id: 'mt_lanche_noite', name: 'Lanche da noite', time: '21:00', recipeIds: ['rec_sanduiche_natural', 'rec_suco_natural'] },
+                    { id: 'mt_jantar', name: 'Jantar', time: '23:00', recipeIds: ['rec_omelete_vegetais', 'rec_omelete_verde', 'rec_tomate_recheado', 'rec_crepioca_salgada', 'rec_prato_almoco'] }
+                ],
+                plan,
+                checkedItems: {}
+            };
+        };
+
+        const app = {
+            data: getDietData(),
+            currentSlotKey: null,
+
+            init() {
+                this.loadData();
+                this.setupEvents();
+                this.renderAll();
+            },
+
+            loadData() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    if (saved) {
+                        this.data = JSON.parse(saved);
+                    } else {
+                        this.data = getDietData();
+                        this.saveData();
+                    }
+                } catch (e) {
+                    console.error('Erro ao carregar dados:', e);
+                    this.data = getDietData();
+                }
+            },
+
+            saveData() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(this.data));
+                } catch (e) {
+                    console.error('Erro ao salvar dados:', e);
+                }
+            },
+
+            setupEvents() {
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        this.switchTab(btn.dataset.tab);
+                        if (window.innerWidth < 768) {
+                            document.getElementById('sidebar').classList.add('hidden');
+                        }
+                    });
+                });
+
+                document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+                    document.getElementById('sidebar').classList.toggle('hidden');
+                });
+
+                document.getElementById('ingredient-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.saveIngredient();
+                });
+
+                document.getElementById('recipe-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.saveRecipe();
+                });
+
+                document.getElementById('mealtype-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.saveMealType();
+                });
+
+                document.getElementById('planner-add-form').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.addRecipeToSlot();
+                });
+
+                this.setupBackupEvents();
+            },
+
+            setupBackupEvents() {
+                const dropzone = document.getElementById('backup-dropzone');
+                const fileInput = document.getElementById('backup-file-input');
+                if (!dropzone || !fileInput) return;
+
+                dropzone.addEventListener('click', () => fileInput.click());
+
+                fileInput.addEventListener('change', (e) => {
+                    const file = e.target.files[0];
+                    if (file) this.handleBackupFile(file);
+                    fileInput.value = '';
+                });
+
+                ['dragenter', 'dragover'].forEach(evtName => {
+                    dropzone.addEventListener(evtName, (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dropzone.classList.add('border-brand-500', 'bg-brand-50');
+                    });
+                });
+
+                ['dragleave', 'drop'].forEach(evtName => {
+                    dropzone.addEventListener(evtName, (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        dropzone.classList.remove('border-brand-500', 'bg-brand-50');
+                    });
+                });
+
+                dropzone.addEventListener('drop', (e) => {
+                    const file = e.dataTransfer.files[0];
+                    if (file) this.handleBackupFile(file);
+                });
+            },
+
+            switchTab(tabName) {
+                document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+                document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    if (btn.dataset.tab === tabName) {
+                        btn.classList.add('bg-brand-50', 'text-brand-700');
+                        btn.classList.remove('text-slate-600', 'hover:bg-slate-50', 'hover:text-slate-900');
+                    } else {
+                        btn.classList.remove('bg-brand-50', 'text-brand-700');
+                        btn.classList.add('text-slate-600', 'hover:bg-slate-50', 'hover:text-slate-900');
+                    }
+                });
+            },
+
+            formatCurrency(value) {
+                return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0);
+            },
+
+            formatQty(value) {
+                return Number.isInteger(value) ? value : parseFloat(value.toFixed(2));
+            },
+
+            generateId(prefix = 'id') {
+                return `${prefix}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`;
+            },
+
+            convertUnit(qty, fromUnit, toUnit) {
+                if (fromUnit === toUnit) return qty;
+                const weightToG = { 'g': 1, 'kg': 1000, 'colher de sopa': 15, 'colher de chá': 5, 'xícara': 150 };
+                const volumeToMl = { 'ml': 1, 'L': 1000, 'colher de sopa': 15, 'colher de chá': 5, 'xícara': 240 };
+
+                if (weightToG[fromUnit] && weightToG[toUnit]) {
+                    return (qty * weightToG[fromUnit]) / weightToG[toUnit];
+                }
+                if (volumeToMl[fromUnit] && volumeToMl[toUnit]) {
+                    return (qty * volumeToMl[fromUnit]) / volumeToMl[toUnit];
+                }
+                return qty;
+            },
+
+            calculateIngredientCost(ingredientId, qty, unit) {
+                const ing = this.data.ingredients.find(i => i.id === ingredientId);
+                if (!ing || ing.qty <= 0) return 0;
+                const convertedQty = this.convertUnit(qty, unit, ing.unit);
+                const unitPrice = ing.price / ing.qty;
+                return convertedQty * unitPrice;
+            },
+
+            calculateRecipeCost(recipe) {
+                if (!recipe || !recipe.ingredients) return 0;
+                return recipe.ingredients.reduce((sum, item) => sum + this.calculateIngredientCost(item.ingredientId, item.qty, item.unit), 0);
+            },
+
+            showToast(message, type = 'success') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                const bg = type === 'success' ? 'bg-slate-900 text-white' : 'bg-red-600 text-white';
+                toast.className = `${bg} px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transform transition-all duration-300 translate-y-2 opacity-0`;
+                toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check text-brand-400' : 'fa-circle-exclamation'}"></i> <span>${message}</span>`;
+                container.appendChild(toast);
+                requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', 'translate-y-2');
+                    setTimeout(() => toast.remove(), 300);
+                }, 3000);
+            },
+
+            confirmAction(title, message, onConfirm) {
+                const modal = document.getElementById('confirm-modal');
+                document.getElementById('confirm-title').textContent = title;
+                document.getElementById('confirm-message').textContent = message;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+
+                const okBtn = document.getElementById('confirm-ok-btn');
+                const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+                const cleanup = () => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    okBtn.replaceWith(okBtn.cloneNode(true));
+                    cancelBtn.replaceWith(cancelBtn.cloneNode(true));
+                };
+
+                document.getElementById('confirm-ok-btn').addEventListener('click', () => { cleanup(); onConfirm(); });
+                document.getElementById('confirm-cancel-btn').addEventListener('click', cleanup);
+            },
+
+            resetDemoData() {
+                this.confirmAction('Restaurar Dieta Padrão', 'Isso restaurará todos os ingredientes, receitas, horários e planejamento da dieta original. Continuar?', () => {
+                    this.data = getDietData();
+                    this.saveData();
+                    this.renderAll();
+                    this.showToast('Dieta padrão restaurada!');
+                });
+            },
+
+            clearAllData() {
+                this.confirmAction('Limpar Tudo', 'Todos os dados serão apagados permanentemente. Deseja continuar?', () => {
+                    this.data = { ingredients: [], recipes: [], mealTypes: [], plan: {}, checkedItems: {} };
+                    this.saveData();
+                    this.renderAll();
+                    this.showToast('Todos os dados foram removidos.');
+                });
+            },
+
+            renderAll() {
+                this.renderIngredients();
+                this.renderRecipes();
+                this.renderMealTypes();
+                this.renderPlanner();
+                this.renderShoppingList();
+                this.renderBackupStats();
+                if (document.getElementById('recipe-ingredients-container').children.length === 0) {
+                    this.addRecipeIngredientRow();
+                }
+            },
+
+            // ==========================================
+            // BACKUP: IMPORTAR / EXPORTAR
+            // ==========================================
+            renderBackupStats() {
+                const ingEl = document.getElementById('backup-count-ingredients');
+                if (!ingEl) return;
+                const recEl = document.getElementById('backup-count-recipes');
+                const mtEl = document.getElementById('backup-count-mealtypes');
+                const planEl = document.getElementById('backup-count-plans');
+
+                const planCount = Object.values(this.data.plan || {}).reduce((sum, items) => sum + (Array.isArray(items) ? items.length : 0), 0);
+
+                ingEl.textContent = (this.data.ingredients || []).length;
+                recEl.textContent = (this.data.recipes || []).length;
+                mtEl.textContent = (this.data.mealTypes || []).length;
+                planEl.textContent = planCount;
+            },
+
+            getTodayDateString() {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            },
+
+            downloadFile(content, filename, mimeType) {
+                const blob = new Blob([content], { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            },
+
+            exportBackupJSON() {
+                try {
+                    const json = JSON.stringify(this.data, null, 2);
+                    const filename = `menumarket-backup-${this.getTodayDateString()}.json`;
+                    this.downloadFile(json, filename, 'application/json;charset=utf-8');
+                    this.showToast(`Backup exportado: ${filename}`);
+                } catch (e) {
+                    console.error(e);
+                    this.showToast('Erro ao gerar arquivo de backup.', 'error');
+                }
+            },
+
+            copyBackupJSON() {
+                try {
+                    const json = JSON.stringify(this.data, null, 2);
+                    const textarea = document.createElement('textarea');
+                    textarea.value = json;
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    this.showToast('JSON copiado para a área de transferência!');
+                } catch (e) {
+                    this.showToast('Não foi possível copiar o JSON.', 'error');
+                }
+            },
+
+            exportShoppingCSV() {
+                const items = this.getCalculatedShoppingList();
+                if (items.length === 0) {
+                    this.showToast('A lista de compras está vazia.', 'error');
+                    return;
+                }
+                const header = 'Ingrediente;Qtd Necessaria;Unidade;Embalagens;Tam Embalagem;Custo Real Consumido (R$);Custo Embalagem (R$);Comprado';
+                const rows = items.map(item => [
+                    `"${item.ingredient.name.replace(/"/g, '""')}"`,
+                    this.formatQty(item.totalQty).toString().replace('.', ','),
+                    item.unit,
+                    item.packages,
+                    `${this.formatQty(item.ingredient.qty)} ${item.ingredient.unit}`,
+                    item.realCost.toFixed(2).replace('.', ','),
+                    item.cost.toFixed(2).replace('.', ','),
+                    item.checked ? 'Sim' : 'Não'
+                ].join(';'));
+
+                const csv = '\uFEFF' + [header, ...rows].join('\n');
+                const filename = `menumarket-lista-compras-${this.getTodayDateString()}.csv`;
+                this.downloadFile(csv, filename, 'text/csv;charset=utf-8');
+                this.showToast('Lista de compras exportada em CSV!');
+            },
+
+            exportPlannerCSV() {
+                const sortedMT = [...this.data.mealTypes].sort((a, b) => a.time.localeCompare(b.time));
+                if (sortedMT.length === 0) {
+                    this.showToast('Nenhum planejamento encontrado.', 'error');
+                    return;
+                }
+                const header = 'Dia;Horario;Refeicao;Receita;Porcoes;Custo Estimado (R$)';
+                const rows = [];
+                DAYS.forEach(day => {
+                    sortedMT.forEach(mt => {
+                        const key = `${day}_${mt.id}`;
+                        const items = this.data.plan[key] || [];
+                        items.forEach(item => {
+                            const rec = this.data.recipes.find(r => r.id === item.recipeId);
+                            if (!rec) return;
+                            const cost = this.calculateRecipeCost(rec) * item.portions;
+                            rows.push([
+                                day,
+                                mt.time,
+                                `"${mt.name.replace(/"/g, '""')}"`,
+                                `"${rec.name.replace(/"/g, '""')}"`,
+                                this.formatQty(item.portions).toString().replace('.', ','),
+                                cost.toFixed(2).replace('.', ',')
+                            ].join(';'));
+                        });
+                    });
+                });
+
+                if (rows.length === 0) {
+                    this.showToast('Nenhuma receita planejada na semana.', 'error');
+                    return;
+                }
+
+                const csv = '\uFEFF' + [header, ...rows].join('\n');
+                const filename = `menumarket-planejamento-${this.getTodayDateString()}.csv`;
+                this.downloadFile(csv, filename, 'text/csv;charset=utf-8');
+                this.showToast('Planejamento exportado em CSV!');
+            },
+
+            validateBackupData(parsed) {
+                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+                    return { valid: false, message: 'O JSON precisa ser um objeto válido.' };
+                }
+                const requiredArrays = ['ingredients', 'recipes', 'mealTypes'];
+                for (const key of requiredArrays) {
+                    if (!Array.isArray(parsed[key])) {
+                        return { valid: false, message: `Campo obrigatório ausente ou inválido: "${key}" (deve ser uma lista).` };
+                    }
+                }
+                if (typeof parsed.plan !== 'object' || parsed.plan === null || Array.isArray(parsed.plan)) {
+                    return { valid: false, message: 'Campo obrigatório ausente ou inválido: "plan" (deve ser um objeto).' };
+                }
+                if (parsed.checkedItems !== undefined && (typeof parsed.checkedItems !== 'object' || parsed.checkedItems === null || Array.isArray(parsed.checkedItems))) {
+                    return { valid: false, message: 'O campo "checkedItems" deve ser um objeto.' };
+                }
+                return { valid: true };
+            },
+
+            processImportedJSON(jsonText) {
+                let parsed;
+                try {
+                    parsed = JSON.parse(jsonText);
+                } catch (e) {
+                    this.showToast('JSON inválido: verifique a formatação do arquivo ou texto colado.', 'error');
+                    return;
+                }
+
+                const validation = this.validateBackupData(parsed);
+                if (!validation.valid) {
+                    this.showToast(validation.message, 'error');
+                    return;
+                }
+
+                const normalized = {
+                    ingredients: parsed.ingredients,
+                    recipes: parsed.recipes,
+                    mealTypes: parsed.mealTypes,
+                    plan: parsed.plan,
+                    checkedItems: parsed.checkedItems || {}
+                };
+
+                const summaryMsg = `Este backup contém ${normalized.ingredients.length} ingredientes, ${normalized.recipes.length} receitas e ${normalized.mealTypes.length} tipos de refeição. Deseja sobrescrever todos os dados atuais?`;
+                this.confirmAction('Confirmar Importação', summaryMsg, () => {
+                    this.data = normalized;
+                    this.saveData();
+                    this.renderAll();
+                    document.getElementById('backup-json-textarea').value = '';
+                    this.showToast('Dados importados com sucesso!');
+                });
+            },
+
+            handleBackupFile(file) {
+                if (!file.name.toLowerCase().endsWith('.json') && file.type !== 'application/json') {
+                    this.showToast('Por favor, selecione um arquivo .json válido.', 'error');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (e) => this.processImportedJSON(e.target.result);
+                reader.onerror = () => this.showToast('Erro ao ler o arquivo selecionado.', 'error');
+                reader.readAsText(file, 'UTF-8');
+            },
+
+            importFromTextarea() {
+                const text = document.getElementById('backup-json-textarea').value.trim();
+                if (!text) {
+                    this.showToast('Cole um conteúdo JSON antes de importar.', 'error');
+                    return;
+                }
+                this.processImportedJSON(text);
+            },
+
+            // ==========================================
+            // INGREDIENTS CRUD
+            // ==========================================
+            renderIngredients() {
+                const tbody = document.getElementById('ingredients-tbody');
+                document.getElementById('ingredients-count').textContent = `${this.data.ingredients.length} itens`;
+                if (this.data.ingredients.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400">Nenhum ingrediente cadastrado.</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = this.data.ingredients.map(ing => `
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="py-3 px-4 font-medium text-slate-800">${ing.name}</td>
+                        <td class="py-3 px-4 text-slate-600">${this.formatQty(ing.qty)} ${ing.unit}</td>
+                        <td class="py-3 px-4 text-right font-medium text-slate-800">${this.formatCurrency(ing.price)}</td>
+                        <td class="py-3 px-4 text-right">
+                            <button onclick="app.editIngredient('${ing.id}')" class="p-1.5 text-slate-400 hover:text-brand-600" title="Editar"><i class="fa-solid fa-pen"></i></button>
+                            <button onclick="app.deleteIngredient('${ing.id}')" class="p-1.5 text-slate-400 hover:text-red-600" title="Excluir"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+            },
+
+            saveIngredient() {
+                const id = document.getElementById('ing-id').value;
+                const name = document.getElementById('ing-name').value.trim();
+                const qty = parseFloat(document.getElementById('ing-qty').value);
+                const unit = document.getElementById('ing-unit').value;
+                const price = parseFloat(document.getElementById('ing-price').value);
+                if (!name || isNaN(qty) || isNaN(price)) return;
+
+                if (id) {
+                    const idx = this.data.ingredients.findIndex(i => i.id === id);
+                    if (idx > -1) { this.data.ingredients[idx] = { id, name, qty, unit, price }; this.showToast('Ingrediente atualizado!'); }
+                } else {
+                    this.data.ingredients.push({ id: this.generateId('ing'), name, qty, unit, price });
+                    this.showToast('Ingrediente cadastrado!');
+                }
+                this.saveData(); this.resetIngredientForm(); this.renderAll();
+            },
+
+            editIngredient(id) {
+                const ing = this.data.ingredients.find(i => i.id === id);
+                if (!ing) return;
+                document.getElementById('ing-id').value = ing.id;
+                document.getElementById('ing-name').value = ing.name;
+                document.getElementById('ing-qty').value = ing.qty;
+                document.getElementById('ing-unit').value = ing.unit;
+                document.getElementById('ing-price').value = ing.price;
+                document.getElementById('ing-form-title').innerHTML = `<i class="fa-solid fa-pen text-brand-600"></i> Editar Ingrediente`;
+                document.getElementById('ing-cancel-btn').classList.remove('hidden');
+            },
+
+            deleteIngredient(id) {
+                this.confirmAction('Excluir Ingrediente', 'Deseja excluir este ingrediente?', () => {
+                    this.data.ingredients = this.data.ingredients.filter(i => i.id !== id);
+                    this.data.recipes.forEach(rec => { rec.ingredients = rec.ingredients.filter(item => item.ingredientId !== id); });
+                    this.saveData(); this.renderAll(); this.showToast('Ingrediente excluído.');
+                });
+            },
+
+            resetIngredientForm() {
+                document.getElementById('ingredient-form').reset();
+                document.getElementById('ing-id').value = '';
+                document.getElementById('ing-form-title').innerHTML = `<i class="fa-solid fa-plus-circle text-brand-600"></i> Novo Ingrediente`;
+                document.getElementById('ing-cancel-btn').classList.add('hidden');
+            },
+
+            // ==========================================
+            // RECIPES CRUD
+            // ==========================================
+            addRecipeIngredientRow(selectedId = '', qty = '', unit = 'g') {
+                const container = document.getElementById('recipe-ingredients-container');
+                const row = document.createElement('div');
+                row.className = 'recipe-ing-row flex gap-2 items-center';
+                const options = this.data.ingredients.map(ing => `<option value="${ing.id}" ${ing.id === selectedId ? 'selected' : ''}>${ing.name}</option>`).join('');
+                const unitOptions = UNITS.map(u => `<option value="${u}" ${u === unit ? 'selected' : ''}>${u}</option>`).join('');
+                row.innerHTML = `
+                    <select required class="rec-ing-id flex-1 min-w-0 px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                        <option value="" disabled ${!selectedId ? 'selected' : ''}>Ingrediente...</option>
+                        ${options}
+                    </select>
+                    <input type="number" step="0.01" min="0.01" required placeholder="Qtd" value="${qty}" class="rec-ing-qty w-16 px-2 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">
+                    <select required class="rec-ing-unit w-24 px-2 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-brand-500">${unitOptions}</select>
+                    <button type="button" onclick="this.parentElement.remove()" class="p-2 text-slate-400 hover:text-red-500"><i class="fa-solid fa-xmark"></i></button>
+                `;
+                container.appendChild(row);
+            },
+
+            renderRecipes() {
+                const list = document.getElementById('recipes-list');
+                if (this.data.recipes.length === 0) {
+                    list.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400">Nenhuma receita cadastrada ainda.</div>`;
+                    return;
+                }
+                list.innerHTML = this.data.recipes.map(rec => {
+                    const cost = this.calculateRecipeCost(rec);
+                    const ingTags = rec.ingredients.map(item => {
+                        const ing = this.data.ingredients.find(i => i.id === item.ingredientId);
+                        return ing ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs bg-slate-100 text-slate-700">${ing.name}: ${this.formatQty(item.qty)} ${item.unit}</span>` : '';
+                    }).join('');
+                    return `
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 hover:border-brand-200 transition-colors">
+                            <div class="flex items-start justify-between gap-4 mb-3">
+                                <div>
+                                    <h4 class="font-bold text-slate-900 text-base">${rec.name}</h4>
+                                    <span class="inline-flex items-center gap-1 text-xs font-semibold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-full mt-1">
+                                        <i class="fa-solid fa-coins"></i> Custo est.: ${this.formatCurrency(cost)}
+                                    </span>
+                                </div>
+                                <div class="flex gap-1 shrink-0">
+                                    <button onclick="app.editRecipe('${rec.id}')" class="p-2 text-slate-400 hover:text-brand-600 rounded-lg hover:bg-slate-50"><i class="fa-solid fa-pen"></i></button>
+                                    <button onclick="app.deleteRecipe('${rec.id}')" class="p-2 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-1.5">${ingTags || '<span class="text-xs text-slate-400">Sem ingredientes</span>'}</div>
+                            ${rec.instructions ? `<p class="text-xs text-slate-500 mt-3 pt-3 border-t border-slate-100"><i class="fa-solid fa-book-open mr-1 text-brand-600"></i>${rec.instructions}</p>` : ''}
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            saveRecipe() {
+                const id = document.getElementById('recipe-id').value;
+                const name = document.getElementById('recipe-name').value.trim();
+                const instructions = document.getElementById('recipe-instructions').value.trim();
+                const ingredients = [];
+                document.querySelectorAll('.recipe-ing-row').forEach(row => {
+                    const ingredientId = row.querySelector('.rec-ing-id').value;
+                    const qty = parseFloat(row.querySelector('.rec-ing-qty').value);
+                    const unit = row.querySelector('.rec-ing-unit').value;
+                    if (ingredientId && !isNaN(qty) && qty > 0) ingredients.push({ ingredientId, qty, unit });
+                });
+                if (!name || ingredients.length === 0) { this.showToast('Adicione pelo menos um ingrediente válido.', 'error'); return; }
+
+                if (id) {
+                    const idx = this.data.recipes.findIndex(r => r.id === id);
+                    if (idx > -1) { this.data.recipes[idx] = { id, name, instructions, ingredients }; this.showToast('Receita atualizada!'); }
+                } else {
+                    this.data.recipes.push({ id: this.generateId('rec'), name, instructions, ingredients });
+                    this.showToast('Receita cadastrada!');
+                }
+                this.saveData(); this.resetRecipeForm(); this.renderAll();
+            },
+
+            editRecipe(id) {
+                const rec = this.data.recipes.find(r => r.id === id);
+                if (!rec) return;
+                document.getElementById('recipe-id').value = rec.id;
+                document.getElementById('recipe-name').value = rec.name;
+                document.getElementById('recipe-instructions').value = rec.instructions || '';
+                const container = document.getElementById('recipe-ingredients-container');
+                container.innerHTML = '';
+                rec.ingredients.forEach(item => this.addRecipeIngredientRow(item.ingredientId, item.qty, item.unit));
+                document.getElementById('recipe-form-title').innerHTML = `<i class="fa-solid fa-pen text-brand-600"></i> Editar Receita`;
+                document.getElementById('recipe-cancel-btn').classList.remove('hidden');
+            },
+
+            deleteRecipe(id) {
+                this.confirmAction('Excluir Receita', 'Deseja excluir esta receita?', () => {
+                    this.data.recipes = this.data.recipes.filter(r => r.id !== id);
+                    this.data.mealTypes.forEach(mt => { mt.recipeIds = (mt.recipeIds || []).filter(rId => rId !== id); });
+                    Object.keys(this.data.plan).forEach(key => { this.data.plan[key] = this.data.plan[key].filter(item => item.recipeId !== id); });
+                    this.saveData(); this.renderAll(); this.showToast('Receita excluída.');
+                });
+            },
+
+            resetRecipeForm() {
+                document.getElementById('recipe-form').reset();
+                document.getElementById('recipe-id').value = '';
+                document.getElementById('recipe-ingredients-container').innerHTML = '';
+                this.addRecipeIngredientRow();
+                document.getElementById('recipe-form-title').innerHTML = `<i class="fa-solid fa-plus-circle text-brand-600"></i> Nova Receita`;
+                document.getElementById('recipe-cancel-btn').classList.add('hidden');
+            },
+
+            // ==========================================
+            // MEAL TYPES CRUD
+            // ==========================================
+            renderMealTypes() {
+                const cbContainer = document.getElementById('mealtype-recipes-checkboxes');
+                cbContainer.innerHTML = this.data.recipes.length === 0
+                    ? `<p class="text-xs text-slate-400">Cadastre receitas primeiro.</p>`
+                    : this.data.recipes.map(rec => `
+                        <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                            <input type="checkbox" value="${rec.id}" class="mt-recipe-cb rounded text-brand-600 focus:ring-brand-500">
+                            <span>${rec.name}</span>
+                        </label>
+                    `).join('');
+
+                const sorted = [...this.data.mealTypes].sort((a, b) => a.time.localeCompare(b.time));
+                const list = document.getElementById('mealtypes-list');
+                if (sorted.length === 0) { list.innerHTML = `<div class="p-8 text-center text-slate-400 text-sm">Nenhum tipo de refeição cadastrado.</div>`; return; }
+                list.innerHTML = sorted.map(mt => {
+                    const recNames = (mt.recipeIds || []).map(rId => {
+                        const r = this.data.recipes.find(rec => rec.id === rId);
+                        return r ? `<span class="px-2 py-0.5 bg-slate-100 text-slate-600 rounded-md text-xs">${r.name}</span>` : '';
+                    }).join('');
+                    return `
+                        <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 transition-colors">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 bg-brand-50 text-brand-700 font-bold rounded-lg text-xs">${mt.time}</span>
+                                    <h4 class="font-bold text-slate-900">${mt.name}</h4>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5 mt-2">${recNames || '<span class="text-xs text-slate-400">Todas as receitas disponíveis</span>'}</div>
+                            </div>
+                            <div class="flex gap-1 self-end sm:self-center">
+                                <button onclick="app.editMealType('${mt.id}')" class="p-2 text-slate-400 hover:text-brand-600"><i class="fa-solid fa-pen"></i></button>
+                                <button onclick="app.deleteMealType('${mt.id}')" class="p-2 text-slate-400 hover:text-red-600"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            saveMealType() {
+                const id = document.getElementById('mealtype-id').value;
+                const name = document.getElementById('mealtype-name').value.trim();
+                const time = document.getElementById('mealtype-time').value;
+                const recipeIds = Array.from(document.querySelectorAll('.mt-recipe-cb:checked')).map(cb => cb.value);
+                if (!name || !time) return;
+
+                if (id) {
+                    const idx = this.data.mealTypes.findIndex(m => m.id === id);
+                    if (idx > -1) { this.data.mealTypes[idx] = { id, name, time, recipeIds }; this.showToast('Tipo de refeição atualizado!'); }
+                } else {
+                    this.data.mealTypes.push({ id: this.generateId('mt'), name, time, recipeIds });
+                    this.showToast('Tipo de refeição cadastrado!');
+                }
+                this.saveData(); this.resetMealTypeForm(); this.renderAll();
+            },
+
+            editMealType(id) {
+                const mt = this.data.mealTypes.find(m => m.id === id);
+                if (!mt) return;
+                document.getElementById('mealtype-id').value = mt.id;
+                document.getElementById('mealtype-name').value = mt.name;
+                document.getElementById('mealtype-time').value = mt.time;
+                document.querySelectorAll('.mt-recipe-cb').forEach(cb => { cb.checked = (mt.recipeIds || []).includes(cb.value); });
+                document.getElementById('mealtype-form-title').innerHTML = `<i class="fa-solid fa-pen text-brand-600"></i> Editar Refeição`;
+                document.getElementById('mealtype-cancel-btn').classList.remove('hidden');
+            },
+
+            deleteMealType(id) {
+                this.confirmAction('Excluir Refeição', 'Deseja excluir este tipo de refeição?', () => {
+                    this.data.mealTypes = this.data.mealTypes.filter(m => m.id !== id);
+                    this.saveData(); this.renderAll(); this.showToast('Tipo de refeição excluído.');
+                });
+            },
+
+            resetMealTypeForm() {
+                document.getElementById('mealtype-form').reset();
+                document.getElementById('mealtype-id').value = '';
+                document.querySelectorAll('.mt-recipe-cb').forEach(cb => cb.checked = false);
+                document.getElementById('mealtype-form-title').innerHTML = `<i class="fa-solid fa-plus-circle text-brand-600"></i> Novo Tipo de Refeição`;
+                document.getElementById('mealtype-cancel-btn').classList.add('hidden');
+            },
+
+            // ==========================================
+            // WEEKLY PLANNER
+            // ==========================================
+            renderPlanner() {
+                const tbody = document.getElementById('planner-tbody');
+                const tfoot = document.getElementById('planner-tfoot');
+                const sortedMT = [...this.data.mealTypes].sort((a, b) => a.time.localeCompare(b.time));
+                if (sortedMT.length === 0) {
+                    tbody.innerHTML = `<tr><td colspan="8" class="p-8 text-center text-slate-400">Cadastre pelo menos um Tipo de Refeição.</td></tr>`;
+                    tfoot.innerHTML = '';
+                    this.updatePlannerSummary(0, 0);
+                    return;
+                }
+
+                const dayTotals = {};
+                DAYS.forEach(d => dayTotals[d] = 0);
+                let weekRealTotal = 0;
+
+                tbody.innerHTML = sortedMT.map(mt => {
+                    let rowWeeklyTotal = 0;
+                    const cells = DAYS.map(day => {
+                        const key = `${day}_${mt.id}`;
+                        const items = this.data.plan[key] || [];
+                        const badges = items.map(item => {
+                            const rec = this.data.recipes.find(r => r.id === item.recipeId);
+                            if (!rec) return '';
+                            const itemCost = this.calculateRecipeCost(rec) * item.portions;
+                            rowWeeklyTotal += itemCost;
+                            dayTotals[day] += itemCost;
+                            weekRealTotal += itemCost;
+                            return `
+                                <div class="bg-brand-50 text-brand-800 border border-brand-100 rounded-lg p-1.5 text-xs leading-tight">
+                                    <div class="flex items-start justify-between gap-1">
+                                        <span><span class="font-semibold">${this.formatQty(item.portions)}x</span> ${rec.name}</span>
+                                    </div>
+                                    <div class="text-[11px] font-bold text-emerald-700 mt-0.5">${this.formatCurrency(itemCost)}</div>
+                                </div>`;
+                        }).join('');
+                        return `
+                            <td onclick="app.openPlannerModal('${day}', '${mt.id}')" class="p-2 align-top border-l border-slate-100 cursor-pointer hover:bg-slate-50 transition-colors min-h-[80px] group">
+                                <div class="space-y-1.5 min-h-[55px]">
+                                    ${badges}
+                                    <div class="text-center pt-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                        <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs"><i class="fa-solid fa-plus"></i></span>
+                                    </div>
+                                </div>
+                            </td>
+                        `;
+                    }).join('');
+                    return `
+                        <tr>
+                            <td class="p-3 sticky left-0 bg-white z-10 border-r border-slate-200">
+                                <div class="font-bold text-slate-800 text-sm">${mt.name}</div>
+                                <div class="text-xs text-slate-400"><i class="fa-regular fa-clock mr-1"></i>${mt.time}</div>
+                                <div class="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+                                    Semana: ${this.formatCurrency(rowWeeklyTotal)}
+                                </div>
+                            </td>
+                            ${cells}
+                        </tr>
+                    `;
+                }).join('');
+
+                const footerCells = DAYS.map(day => `
+                    <td class="py-3 px-2 text-center border-l border-slate-200">
+                        <span class="block text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Subtotal</span>
+                        <span class="text-emerald-700 font-bold text-xs">${this.formatCurrency(dayTotals[day])}</span>
+                    </td>
+                `).join('');
+
+                tfoot.innerHTML = `
+                    <tr>
+                        <td class="py-3 px-4 sticky left-0 bg-slate-50 z-10 border-r border-slate-200 text-slate-700 text-xs uppercase tracking-wider">
+                            Total por Dia
+                        </td>
+                        ${footerCells}
+                    </tr>
+                `;
+
+                const activeDays = DAYS.filter(d => dayTotals[d] > 0).length;
+                this.updatePlannerSummary(weekRealTotal, activeDays);
+            },
+
+            updatePlannerSummary(weekRealTotal, activeDays) {
+                const shoppingItems = this.getCalculatedShoppingList();
+                const packageTotal = shoppingItems.reduce((sum, item) => sum + item.cost, 0);
+                const avgDay = activeDays > 0 ? weekRealTotal / activeDays : 0;
+
+                const realEl = document.getElementById('planner-real-cost');
+                const pkgEl = document.getElementById('planner-package-cost');
+                const avgEl = document.getElementById('planner-avg-day-cost');
+                const daysEl = document.getElementById('planner-active-days-label');
+
+                if (realEl) realEl.textContent = this.formatCurrency(weekRealTotal);
+                if (pkgEl) pkgEl.textContent = this.formatCurrency(packageTotal);
+                if (avgEl) avgEl.textContent = this.formatCurrency(avgDay);
+                if (daysEl) daysEl.textContent = activeDays > 0 ? `Média em ${activeDays} ${activeDays === 1 ? 'dia planejado' : 'dias planejados'}` : 'Nenhum dia planejado';
+            },
+
+            openPlannerModal(day, mtId) {
+                const mt = this.data.mealTypes.find(m => m.id === mtId);
+                if (!mt) return;
+                this.currentSlotKey = `${day}_${mtId}`;
+                document.getElementById('planner-modal-subtitle').textContent = `${day} • ${mt.name} (${mt.time})`;
+                const select = document.getElementById('planner-recipe-select');
+                const associated = mt.recipeIds && mt.recipeIds.length > 0 ? this.data.recipes.filter(r => mt.recipeIds.includes(r.id)) : this.data.recipes;
+                const recipesToShow = associated.length > 0 ? associated : this.data.recipes;
+                select.innerHTML = recipesToShow.map(r => `<option value="${r.id}">${r.name}</option>`).join('');
+                this.renderPlannerSlotItems();
+                const modal = document.getElementById('planner-modal');
+                modal.classList.remove('hidden'); modal.classList.add('flex');
+            },
+
+            closePlannerModal() {
+                const modal = document.getElementById('planner-modal');
+                modal.classList.add('hidden'); modal.classList.remove('flex');
+                this.currentSlotKey = null;
+            },
+
+            renderPlannerSlotItems() {
+                const container = document.getElementById('planner-slot-items');
+                const items = this.data.plan[this.currentSlotKey] || [];
+                if (items.length === 0) { container.innerHTML = `<p class="text-xs text-slate-400 text-center py-3 bg-slate-50 rounded-xl">Nenhuma receita planejada.</p>`; return; }
+                container.innerHTML = items.map((item, idx) => {
+                    const rec = this.data.recipes.find(r => r.id === item.recipeId);
+                    return rec ? `
+                        <div class="flex items-center justify-between bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <span class="text-sm font-medium text-slate-800"><span class="text-brand-600 font-bold">${this.formatQty(item.portions)}x</span> ${rec.name}</span>
+                            <button onclick="app.removeRecipeFromSlot(${idx})" class="text-slate-400 hover:text-red-500 p-1"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                        </div>
+                    ` : '';
+                }).join('');
+            },
+
+            addRecipeToSlot() {
+                if (!this.currentSlotKey) return;
+                const recipeId = document.getElementById('planner-recipe-select').value;
+                const portions = parseFloat(document.getElementById('planner-portions-input').value);
+                if (!recipeId || isNaN(portions) || portions <= 0) return;
+                if (!this.data.plan[this.currentSlotKey]) this.data.plan[this.currentSlotKey] = [];
+                this.data.plan[this.currentSlotKey].push({ recipeId, portions });
+                this.saveData(); this.renderPlannerSlotItems(); this.renderPlanner(); this.renderShoppingList();
+                this.showToast('Refeição adicionada!');
+            },
+
+            removeRecipeFromSlot(idx) {
+                if (!this.currentSlotKey) return;
+                this.data.plan[this.currentSlotKey].splice(idx, 1);
+                this.saveData(); this.renderPlannerSlotItems(); this.renderPlanner(); this.renderShoppingList();
+            },
+
+            autoFillWeekPlan() {
+                this.data.plan = getDietData().plan;
+                this.data.checkedItems = {};
+                this.saveData(); this.renderPlanner(); this.renderShoppingList();
+                this.showToast('Semana preenchida automaticamente com a dieta!');
+            },
+
+            clearWeekPlan() {
+                this.confirmAction('Limpar Semana', 'Deseja remover todas as refeições planejadas para esta semana?', () => {
+                    this.data.plan = {}; this.data.checkedItems = {};
+                    this.saveData(); this.renderPlanner(); this.renderShoppingList();
+                    this.showToast('Planejamento semanal limpo.');
+                });
+            },
+
+            // ==========================================
+            // SHOPPING LIST
+            // ==========================================
+            getCalculatedShoppingList() {
+                const aggregated = {};
+                Object.values(this.data.plan).forEach(slotItems => {
+                    slotItems.forEach(({ recipeId, portions }) => {
+                        const recipe = this.data.recipes.find(r => r.id === recipeId);
+                        if (!recipe) return;
+                        recipe.ingredients.forEach(item => {
+                            const ing = this.data.ingredients.find(i => i.id === item.ingredientId);
+                            if (!ing) return;
+                            const convertedQty = this.convertUnit(item.qty * portions, item.unit, ing.unit);
+                            if (!aggregated[ing.id]) aggregated[ing.id] = { ingredient: ing, totalQty: 0, unit: ing.unit };
+                            aggregated[ing.id].totalQty += convertedQty;
+                        });
+                    });
+                });
+
+                return Object.values(aggregated).map(entry => {
+                    const packages = entry.ingredient.qty > 0 ? Math.ceil(entry.totalQty / entry.ingredient.qty) : 0;
+                    const cost = packages * entry.ingredient.price;
+                    const realCost = entry.ingredient.qty > 0 ? (entry.totalQty / entry.ingredient.qty) * entry.ingredient.price : 0;
+                    return { ...entry, packages, cost, realCost, checked: !!this.data.checkedItems[entry.ingredient.id] };
+                }).sort((a, b) => a.ingredient.name.localeCompare(b.ingredient.name));
+            },
+
+            renderShoppingList() {
+                const items = this.getCalculatedShoppingList();
+                const tbody = document.getElementById('shopping-list-tbody');
+                const emptyState = document.getElementById('shopping-empty-state');
+                let totalCost = 0, totalRealCost = 0, checkedCount = 0;
+
+                if (items.length === 0) {
+                    tbody.innerHTML = ''; emptyState.classList.remove('hidden');
+                } else {
+                    emptyState.classList.add('hidden');
+                    tbody.innerHTML = items.map(item => {
+                        totalCost += item.cost;
+                        totalRealCost += item.realCost;
+                        if (item.checked) checkedCount++;
+                        const rowClass = item.checked ? 'bg-slate-50/70 opacity-60 line-through' : 'hover:bg-slate-50';
+                        return `
+                            <tr class="${rowClass} transition-colors cursor-pointer" onclick="app.toggleShoppingCheck('${item.ingredient.id}')">
+                                <td class="py-3 px-4 text-center"><input type="checkbox" ${item.checked ? 'checked' : ''} class="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 cursor-pointer" onclick="event.stopPropagation(); app.toggleShoppingCheck('${item.ingredient.id}')"></td>
+                                <td class="py-3 px-4 font-medium text-slate-800">${item.ingredient.name}</td>
+                                <td class="py-3 px-4 text-slate-600">${this.formatQty(item.totalQty)} ${item.unit}</td>
+                                <td class="py-3 px-4 text-slate-600"><span class="px-2 py-0.5 bg-slate-100 rounded-md text-xs font-semibold text-slate-700">${item.packages} emb. (${this.formatQty(item.ingredient.qty)} ${item.ingredient.unit})</span></td>
+                                <td class="py-3 px-4 text-right font-semibold text-emerald-700">${this.formatCurrency(item.realCost)}</td>
+                                <td class="py-3 px-4 text-right font-semibold text-slate-900">${this.formatCurrency(item.cost)}</td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                const stockDiff = Math.max(0, totalCost - totalRealCost);
+                document.getElementById('summary-total-cost').textContent = this.formatCurrency(totalCost);
+                document.getElementById('summary-real-cost').textContent = this.formatCurrency(totalRealCost);
+                document.getElementById('summary-stock-diff').textContent = this.formatCurrency(stockDiff);
+                document.getElementById('summary-total-items').textContent = `${items.length} ${items.length === 1 ? 'item' : 'itens'}`;
+                document.getElementById('summary-checked-progress').textContent = `${checkedCount} / ${items.length} marcados`;
+                document.getElementById('badge-shopping').textContent = items.length - checkedCount;
+            },
+
+            toggleShoppingCheck(ingId) {
+                this.data.checkedItems[ingId] = !this.data.checkedItems[ingId];
+                this.saveData(); this.renderShoppingList();
+            },
+
+            uncheckAllShopping() {
+                this.data.checkedItems = {};
+                this.saveData(); this.renderShoppingList();
+                this.showToast('Todos os itens foram desmarcados.');
+            },
+
+            copyShoppingList() {
+                const items = this.getCalculatedShoppingList();
+                if (items.length === 0) { this.showToast('A lista de compras está vazia.', 'error'); return; }
+                let text = "🛒 LISTA DE COMPRAS DA SEMANA\n\n", total = 0;
+                items.forEach(item => {
+                    text += `${item.checked ? '[x]' : '[ ]'} ${item.ingredient.name} - ${this.formatQty(item.totalQty)} ${item.unit} (${item.packages} emb.) ~ ${this.formatCurrency(item.cost)}\n`;
+                    total += item.cost;
+                });
+                text += `\n💰 Total Estimado: ${this.formatCurrency(total)}`;
+
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                document.body.appendChild(textarea);
+                textarea.select();
+                try { document.execCommand('copy'); this.showToast('Lista copiada para a área de transferência!'); }
+                catch (e) { this.showToast('Não foi possível copiar a lista.', 'error'); }
+                document.body.removeChild(textarea);
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
