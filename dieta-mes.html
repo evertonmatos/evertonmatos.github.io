@@ -363,17 +363,6 @@
                             <p id="planner-goal-kcal-label" class="text-[10px] font-medium text-orange-800/80">Meta: 2475 kcal</p>
                         </div>
                     </button>
-                    <button type="button" onclick="app.switchTab('goals')" class="relative overflow-hidden text-left bg-sky-50/40 border border-sky-200 rounded-xl px-3.5 py-2.5 transition-all hover:shadow-sm">
-                        <div id="planner-fill-carbs" class="absolute inset-y-0 left-0 bg-sky-200/75 transition-all duration-500" style="width: 0%"></div>
-                        <div class="relative z-10">
-                            <div class="flex items-center justify-between gap-2">
-                                <p class="text-[11px] font-semibold text-sky-800 uppercase">Carboidratos</p>
-                                <span id="planner-pct-carbs" class="text-[11px] font-bold text-sky-900">0%</span>
-                            </div>
-                            <p id="planner-avg-carbs" class="text-xl font-bold text-sky-900">0 g</p>
-                            <p id="planner-goal-carbs-label" class="text-[10px] font-medium text-sky-800/80">Meta: 340 g</p>
-                        </div>
-                    </button>
                     <button type="button" onclick="app.switchTab('goals')" class="relative overflow-hidden text-left bg-rose-50/40 border border-rose-200 rounded-xl px-3.5 py-2.5 transition-all hover:shadow-sm">
                         <div id="planner-fill-protein" class="absolute inset-y-0 left-0 bg-rose-200/75 transition-all duration-500" style="width: 0%"></div>
                         <div class="relative z-10">
@@ -383,6 +372,17 @@
                             </div>
                             <p id="planner-avg-protein" class="text-xl font-bold text-rose-900">0 g</p>
                             <p id="planner-goal-protein-label" class="text-[10px] font-medium text-rose-800/80">Meta: 110 g</p>
+                        </div>
+                    </button>
+                    <button type="button" onclick="app.switchTab('goals')" class="relative overflow-hidden text-left bg-sky-50/40 border border-sky-200 rounded-xl px-3.5 py-2.5 transition-all hover:shadow-sm">
+                        <div id="planner-fill-carbs" class="absolute inset-y-0 left-0 bg-sky-200/75 transition-all duration-500" style="width: 0%"></div>
+                        <div class="relative z-10">
+                            <div class="flex items-center justify-between gap-2">
+                                <p class="text-[11px] font-semibold text-sky-800 uppercase">Carboidratos</p>
+                                <span id="planner-pct-carbs" class="text-[11px] font-bold text-sky-900">0%</span>
+                            </div>
+                            <p id="planner-avg-carbs" class="text-xl font-bold text-sky-900">0 g</p>
+                            <p id="planner-goal-carbs-label" class="text-[10px] font-medium text-sky-800/80">Meta: 340 g</p>
                         </div>
                     </button>
                     <button type="button" onclick="app.switchTab('goals')" class="relative overflow-hidden text-left bg-amber-50/40 border border-amber-200 rounded-xl px-3.5 py-2.5 transition-all hover:shadow-sm">
@@ -433,12 +433,12 @@
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
-                                <label for="goal-carbs" class="block text-xs font-medium text-sky-700 mb-1">Carboidratos (g)</label>
-                                <input type="number" id="goal-carbs" min="1" step="1" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
-                            </div>
-                            <div>
                                 <label for="goal-protein" class="block text-xs font-medium text-rose-700 mb-1">Proteínas (g)</label>
                                 <input type="number" id="goal-protein" min="1" step="1" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+                            </div>
+                            <div>
+                                <label for="goal-carbs" class="block text-xs font-medium text-sky-700 mb-1">Carboidratos (g)</label>
+                                <input type="number" id="goal-carbs" min="1" step="1" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
                             </div>
                             <div>
                                 <label for="goal-fat" class="block text-xs font-medium text-amber-700 mb-1">Gorduras (g)</label>
@@ -448,7 +448,7 @@
                         <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-3">
                             <div>
                                 <p class="text-xs font-semibold text-slate-700">Soma dos macronutrientes</p>
-                                <p id="goal-kcal-calc-preview" class="text-[11px] text-slate-500">0 kcal (4x Carbs + 4x Prot + 9x Gord)</p>
+                                <p id="goal-kcal-calc-preview" class="text-[11px] text-slate-500">0 kcal (4x Prot + 4x Carbs + 9x Gord)</p>
                             </div>
                             <button type="button" onclick="app.syncGoalKcalFromMacros()" class="px-3 py-1.5 text-xs font-semibold text-brand-700 bg-brand-50 hover:bg-brand-100 rounded-lg transition-colors shrink-0">
                                 Usar como meta de kcal
@@ -470,13 +470,13 @@
                         <i class="fa-solid fa-chart-simple text-brand-600"></i> Distribuição Calórica da Meta
                     </h3>
                     <div class="space-y-3">
-                        <div class="p-3.5 bg-sky-50/70 border border-sky-100 rounded-xl flex items-center justify-between">
-                            <span class="text-xs font-semibold text-sky-800 uppercase">Carboidratos</span>
-                            <span id="goal-share-carbs" class="text-sm font-bold text-sky-900">0%</span>
-                        </div>
                         <div class="p-3.5 bg-rose-50/70 border border-rose-100 rounded-xl flex items-center justify-between">
                             <span class="text-xs font-semibold text-rose-800 uppercase">Proteínas</span>
                             <span id="goal-share-protein" class="text-sm font-bold text-rose-900">0%</span>
+                        </div>
+                        <div class="p-3.5 bg-sky-50/70 border border-sky-100 rounded-xl flex items-center justify-between">
+                            <span class="text-xs font-semibold text-sky-800 uppercase">Carboidratos</span>
+                            <span id="goal-share-carbs" class="text-sm font-bold text-sky-900">0%</span>
                         </div>
                         <div class="p-3.5 bg-amber-50/70 border border-amber-100 rounded-xl flex items-center justify-between">
                             <span class="text-xs font-semibold text-amber-800 uppercase">Gorduras</span>
@@ -564,13 +564,13 @@
                                 <span id="recipe-preview-cost" class="text-xs font-bold text-emerald-700">R$ 0,00</span>
                             </div>
                             <div class="grid grid-cols-4 gap-1.5 text-center text-[11px]">
-                                <div class="bg-white border border-sky-100 rounded-lg py-1">
-                                    <span class="block text-[10px] text-sky-600 font-semibold">Carbs</span>
-                                    <span id="recipe-preview-carbs" class="font-bold text-slate-800">0g</span>
-                                </div>
                                 <div class="bg-white border border-rose-100 rounded-lg py-1">
                                     <span class="block text-[10px] text-rose-600 font-semibold">Prot</span>
                                     <span id="recipe-preview-protein" class="font-bold text-slate-800">0g</span>
+                                </div>
+                                <div class="bg-white border border-sky-100 rounded-lg py-1">
+                                    <span class="block text-[10px] text-sky-600 font-semibold">Carbs</span>
+                                    <span id="recipe-preview-carbs" class="font-bold text-slate-800">0g</span>
                                 </div>
                                 <div class="bg-white border border-amber-100 rounded-lg py-1">
                                     <span class="block text-[10px] text-amber-600 font-semibold">Gord</span>
@@ -638,12 +638,12 @@
                             </div>
                             <div class="grid grid-cols-3 gap-2">
                                 <div>
-                                    <label for="ing-carbs" class="block text-[11px] font-medium text-sky-700 mb-1">Carboidratos (g)</label>
-                                    <input type="number" id="ing-carbs" min="0" step="0.1" value="0" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
-                                </div>
-                                <div>
                                     <label for="ing-protein" class="block text-[11px] font-medium text-rose-700 mb-1">Proteínas (g)</label>
                                     <input type="number" id="ing-protein" min="0" step="0.1" value="0" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-rose-500">
+                                </div>
+                                <div>
+                                    <label for="ing-carbs" class="block text-[11px] font-medium text-sky-700 mb-1">Carboidratos (g)</label>
+                                    <input type="number" id="ing-carbs" min="0" step="0.1" value="0" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
                                 </div>
                                 <div>
                                     <label for="ing-fat" class="block text-[11px] font-medium text-amber-700 mb-1">Gorduras (g)</label>
@@ -1430,7 +1430,7 @@
                     const fat = parseFloat(document.getElementById('goal-fat').value) || 0;
                     const totalKcal = this.calculateKcal(carbs, protein, fat);
                     const preview = document.getElementById('goal-kcal-calc-preview');
-                    if (preview) preview.textContent = `${Math.round(totalKcal)} kcal (4x Carbs + 4x Prot + 9x Gord)`;
+                    if (preview) preview.textContent = `${Math.round(totalKcal)} kcal (4x Prot + 4x Carbs + 9x Gord)`;
                     const div = totalKcal > 0 ? totalKcal : 1;
                     document.getElementById('goal-share-carbs').textContent = `${Math.round((carbs * 4 / div) * 100)}%`;
                     document.getElementById('goal-share-protein').textContent = `${Math.round((protein * 4 / div) * 100)}%`;
@@ -1491,8 +1491,8 @@
                             <td class="py-3 px-4 text-slate-600">${this.formatQty(ing.qty)} ${escapeHtml(ing.unit)}</td>
                             <td class="py-3 px-4">
                                 <div class="flex flex-wrap gap-1 text-[11px] font-semibold">
-                                    <span class="px-1.5 py-0.5 bg-sky-50 text-sky-700 rounded">C: ${this.formatMacro(ing.carbs)}g</span>
                                     <span class="px-1.5 py-0.5 bg-rose-50 text-rose-700 rounded">P: ${this.formatMacro(ing.protein)}g</span>
+                                    <span class="px-1.5 py-0.5 bg-sky-50 text-sky-700 rounded">C: ${this.formatMacro(ing.carbs)}g</span>
                                     <span class="px-1.5 py-0.5 bg-amber-50 text-amber-700 rounded">G: ${this.formatMacro(ing.fat)}g</span>
                                     <span class="px-1.5 py-0.5 bg-orange-50 text-orange-700 rounded">${kcal} kcal</span>
                                 </div>
@@ -1703,8 +1703,8 @@
                                                 <i class="fa-solid fa-coins"></i> ${this.formatCurrency(cost)}
                                             </span>
                                             <span class="inline-flex items-center text-[11px] font-semibold text-orange-700 bg-orange-50 px-2 py-0.5 rounded-full">${Math.round(macros.kcal)} kcal</span>
-                                            <span class="inline-flex items-center text-[11px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">C: ${this.formatMacro(macros.carbs)}g</span>
                                             <span class="inline-flex items-center text-[11px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full">P: ${this.formatMacro(macros.protein)}g</span>
+                                            <span class="inline-flex items-center text-[11px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">C: ${this.formatMacro(macros.carbs)}g</span>
                                             <span class="inline-flex items-center text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">G: ${this.formatMacro(macros.fat)}g</span>
                                         </div>
                                     </div>
@@ -1976,10 +1976,10 @@
                                         <div><span class="font-semibold">${this.formatQty(item.portions)}x</span> ${escapeHtml(rec.name)}</div>
                                         <div class="text-[11px] font-bold text-emerald-700 mt-0.5">${this.formatCurrency(itemCost)}</div>
                                         <div class="text-[10px] text-slate-600 mt-0.5 leading-snug">
-                                            <span class="text-sky-700 font-semibold">C:${this.formatMacro(c)}</span> ·
-                                            <span class="text-rose-700 font-semibold">P:${this.formatMacro(p)}</span> ·
-                                            <span class="text-amber-700 font-semibold">G:${this.formatMacro(f)}</span> ·
-                                            <span class="text-orange-700 font-semibold">${Math.round(k)}</span>
+                                            <span class="text-rose-700 font-semibold">P:${this.formatMacro(p)}</span><br>
+                                            <span class="text-sky-700 font-semibold">C:${this.formatMacro(c)}</span><br>
+                                            <span class="text-amber-700 font-semibold">G:${this.formatMacro(f)}</span><br>
+                                            <span class="text-orange-700 font-semibold">E:${Math.round(k)}</span>
                                         </div>
                                     </div>`;
                             }).join('');
@@ -2048,13 +2048,13 @@
 
                     const div = activeDays > 0 ? activeDays : 1;
                     const avgKcal = activeDays > 0 ? monthMacros.kcal / div : 0;
-                    const avgCarbs = activeDays > 0 ? monthMacros.carbs / div : 0;
                     const avgProtein = activeDays > 0 ? monthMacros.protein / div : 0;
+                    const avgCarbs = activeDays > 0 ? monthMacros.carbs / div : 0;
                     const avgFat = activeDays > 0 ? monthMacros.fat / div : 0;
 
                     document.getElementById('planner-avg-kcal').textContent = `${Math.round(avgKcal)} kcal`;
-                    document.getElementById('planner-avg-carbs').textContent = `${this.formatMacro(avgCarbs)} g`;
                     document.getElementById('planner-avg-protein').textContent = `${this.formatMacro(avgProtein)} g`;
+                    document.getElementById('planner-avg-carbs').textContent = `${this.formatMacro(avgCarbs)} g`;
                     document.getElementById('planner-avg-fat').textContent = `${this.formatMacro(avgFat)} g`;
 
                     const goals = this.data.goals || DEFAULT_GOALS;
@@ -2071,8 +2071,8 @@
                     };
 
                     updateFill('kcal', avgKcal, goals.kcal, 'kcal');
-                    updateFill('carbs', avgCarbs, goals.carbs, 'g');
                     updateFill('protein', avgProtein, goals.protein, 'g');
+                    updateFill('carbs', avgCarbs, goals.carbs, 'g');
                     updateFill('fat', avgFat, goals.fat, 'g');
                 },
 
@@ -2371,7 +2371,7 @@
                 exportPlannerCSV() {
                     const sortedMT = [...this.data.mealTypes].sort((a, b) => (a.time || '').localeCompare(b.time || ''));
                     const { days } = getDaysForMonth(this.data.selectedMonth || getCurrentMonthValue());
-                    const header = 'Data;Dia da Semana;Horario;Refeicao;Receita;Porcoes;Custo Estimado (R$);Carboidratos (g);Proteinas (g);Gorduras (g);Calorias (kcal)';
+                    const header = 'Data;Dia da Semana;Horario;Refeicao;Receita;Porcoes;Custo Estimado (R$);Proteinas (g);Carboidratos (g);Gorduras (g);Calorias (kcal)';
                     const rows = [];
                     days.forEach(d => {
                         sortedMT.forEach(mt => {
