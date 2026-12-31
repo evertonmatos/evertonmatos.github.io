@@ -1152,6 +1152,13 @@
                     const plannerClose = document.getElementById('planner-modal-close');
                     if (plannerClose) plannerClose.addEventListener('click', () => this.closePlannerModal());
 
+                    const plannerModal = document.getElementById('planner-modal');
+                    if (plannerModal) {
+                        plannerModal.addEventListener('click', e => {
+                            if (e.target === plannerModal) this.closePlannerModal();
+                        });
+                    }
+
                     this.setupBackupEvents();
                 },
 
